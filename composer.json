@@ -1,6 +1,6 @@
 {
     "name": "nanovisionpl/laravel-diagnostics",
-    "description": "Lokalne narzędzia diagnostyczne dla Laravel.",
+    "description": "Local diagnostic tools for Laravel.",
     "license": "MIT",
     "type": "library",
     "require": {
