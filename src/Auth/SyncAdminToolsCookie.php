@@ -11,29 +11,27 @@ final class SyncAdminToolsCookie
 {
     public function handle(Login $event): void
     {
-        if ($event->guard !== 'web' || ! $event->user instanceof Model) {
-            return;
-        }
-
-        $field = config('laravel-diagnostics.admin_field');
-        if (! is_string($field) || ! array_key_exists($field, $event->user->getRawOriginal())) {
-            return;
-        }
-
-        $expected = config('laravel-diagnostics.admin_value');
-        if (is_scalar($expected) && $event->user->getRawOriginal($field) === $expected) {
+        if ($event->guard === 'web' && $this->isAdministrator($event->user)) {
             SignedCache::add(config('laravel-diagnostics.cookie_name'));
-
-            return;
         }
-
-        SignedCache::forget();
     }
 
     public function onLogout(Logout $event): void
     {
-        if ($event->guard === 'web' && ! app()->runningInConsole()) {
+        if ($event->guard === 'web' && ! app()->runningInConsole() && $this->isAdministrator($event->user)) {
             SignedCache::forget();
         }
+    }
+
+    private function isAdministrator(mixed $user): bool
+    {
+        $field = config('laravel-diagnostics.admin_field');
+        $expected = config('laravel-diagnostics.admin_value');
+
+        return $user instanceof Model
+            && is_string($field)
+            && is_scalar($expected)
+            && array_key_exists($field, $user->getRawOriginal())
+            && $user->getRawOriginal($field) === $expected;
     }
 }
