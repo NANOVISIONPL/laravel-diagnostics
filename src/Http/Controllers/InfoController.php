@@ -14,6 +14,20 @@ use Symfony\Component\HttpFoundation\Response;
 
 final class InfoController
 {
+    private const CSP = "object-src 'none'; base-uri 'self'; frame-ancestors 'self'";
+
+    private const CSP_REPORT_ONLY =
+        "default-src 'self'; "
+        . "script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; "
+        . "style-src 'self' 'unsafe-inline' https://fonts.bunny.net https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; "
+        . "connect-src 'self'; "
+        . "font-src 'self' https://fonts.bunny.net https://fonts.gstatic.com data:; "
+        . "img-src 'self' data: blob:; "
+        . "frame-src 'self' blob:; "
+        . "worker-src 'self' blob:; "
+        . self::CSP
+        . "; form-action 'self'";
+
     public function __invoke(Request $request): Response
     {
         if (! $request->isMethod('POST')) {
@@ -33,7 +47,17 @@ final class InfoController
             $report['output'] = (new AnsiToHtmlConverter())->convert($report['output']);
         }
 
-        return response()->view('laravel-diagnostics::info', ['report' => $report]);
+        $response = response()->view('laravel-diagnostics::info', ['report' => $report]);
+
+        if (config('laravel-diagnostics.csp_enforce')) {
+            $response->headers->set('Content-Security-Policy', self::CSP);
+        }
+
+        if (config('laravel-diagnostics.csp_report_only')) {
+            $response->headers->set('Content-Security-Policy-Report-Only', self::CSP_REPORT_ONLY);
+        }
+
+        return $response;
     }
 
     private function runAction(mixed $action): array
