@@ -2,7 +2,9 @@
 
 namespace Nanovision\LaravelDiagnostics;
 
+use Illuminate\Auth\Events\Login;
 use Illuminate\Support\ServiceProvider;
+use Nanovision\LaravelDiagnostics\Auth\SyncAdminToolsCookie;
 use Nanovision\LaravelDiagnostics\Console\HealthStatus;
 
 final class DiagnosticsServiceProvider extends ServiceProvider
@@ -18,6 +20,7 @@ final class DiagnosticsServiceProvider extends ServiceProvider
         $this->loadRoutesFrom(__DIR__ . '/../routes/diagnostic.php');
 
         $this->commands([HealthStatus::class]);
+        $this->app['events']->listen(Login::class, SyncAdminToolsCookie::class);
 
         $this->publishes([
             __DIR__ . '/../config/laravel-diagnostics.php' => config_path('laravel-diagnostics.php'),

@@ -15,4 +15,4 @@ composer require nanovisionpl/laravel-diagnostics:dev-main nanovisionpl/signed-c
 - `GET /diagnostic/info` opens the Artisan page.
 - `POST /diagnostic/health-status` returns the health report. You can also run `php artisan health:status`.
 
-The HTTP endpoints require the `local` environment and a signed `adminTools` cookie issued by your application.
+The HTTP endpoints require the `local` environment and a signed `adminTools` cookie.
