@@ -18,5 +18,9 @@ final class DiagnosticsServiceProvider extends ServiceProvider
         $this->loadRoutesFrom(__DIR__ . '/../routes/diagnostic.php');
 
         $this->commands([HealthStatus::class]);
+
+        $this->publishes([
+            __DIR__ . '/../config/laravel-diagnostics.php' => config_path('laravel-diagnostics.php'),
+        ], 'laravel-diagnostics-config');
     }
 }

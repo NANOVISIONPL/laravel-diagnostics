@@ -32,7 +32,7 @@ final class WdController
         Log::setDefaultDriver('null');
 
         abort_unless(self::isEnabled(), 404);
-        abort_unless(SignedCache::check('adminTools', 30 * 86400), 404);
+        abort_unless(SignedCache::check(config('laravel-diagnostics.cookie_name'), 30 * 86400), 404);
 
         $multipart = str_starts_with($request->header('Content-Type', ''), 'multipart/form-data');
         $davRequest = DavTransportRequest::decode($request, $multipart);

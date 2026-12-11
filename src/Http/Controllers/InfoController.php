@@ -20,7 +20,7 @@ final class InfoController
             Log::setDefaultDriver('null');
         }
 
-        abort_unless(app()->isLocal() && SignedCache::check('adminTools', 48 * 3600), 404);
+        abort_unless(app()->isLocal() && SignedCache::check(config('laravel-diagnostics.cookie_name'), 48 * 3600), 404);
 
         if ($request->isMethod('POST')) {
             $request->session()->flash('laravel-diagnostics.report', $this->runAction($request->input('action')));

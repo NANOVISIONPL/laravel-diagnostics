@@ -12,7 +12,7 @@ final class HealthStatusController
 {
     public function __invoke(Request $request): Response
     {
-        abort_unless(app()->isLocal() && SignedCache::check('adminTools', 30 * 86400), 404);
+        abort_unless(app()->isLocal() && SignedCache::check(config('laravel-diagnostics.cookie_name'), 30 * 86400), 404);
 
         ob_start();
         try {
