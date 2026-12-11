@@ -4,6 +4,7 @@ namespace Nanovision\LaravelDiagnostics\Http\Controllers;
 
 use Doctrine\SqlFormatter\SqlFormatter;
 use Exception;
+use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\Log;
 use Nanovision\SignedCache\SignedCache;
 use SensioLabs\AnsiConverter\AnsiToHtmlConverter;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 final class InfoController
 {
@@ -30,6 +32,26 @@ final class InfoController
 
     public function __invoke(Request $request): Response
     {
+        try {
+            return $this->respond($request);
+        } catch (NotFoundHttpException $exception) {
+            $handler = app(ExceptionHandler::class);
+            $handler->report($exception);
+            $response = $handler->render($request, $exception);
+
+            if (method_exists($response, 'withException')) {
+                $response->withException($exception);
+            }
+
+            return $response->getStatusCode() === 404
+                && str_starts_with((string) $response->headers->get('Content-Type'), 'text/html')
+                ? $this->withCspHeaders($response)
+                : $response;
+        }
+    }
+
+    private function respond(Request $request): Response
+    {
         if (! $request->isMethod('POST')) {
             Log::setDefaultDriver('null');
         }
@@ -47,9 +69,12 @@ final class InfoController
             $report['output'] = (new AnsiToHtmlConverter())->convert($report['output']);
         }
 
-        $response = response()->view('laravel-diagnostics::info', ['report' => $report]);
+        return $this->withCspHeaders(response()->view('laravel-diagnostics::info', ['report' => $report]));
+    }
 
-        if (config('laravel-diagnostics.csp_enforce')) {
+    private function withCspHeaders(Response $response): Response
+    {
+        if (config('laravel-diagnostics.csp_enforce') && ! $response->headers->has('Content-Security-Policy')) {
             $response->headers->set('Content-Security-Policy', self::CSP);
         }
 
