@@ -3,6 +3,7 @@
 namespace Nanovision\LaravelDiagnostics\Auth;
 
 use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Logout;
 use Illuminate\Database\Eloquent\Model;
 use Nanovision\SignedCache\SignedCache;
 
@@ -27,5 +28,12 @@ final class SyncAdminToolsCookie
         }
 
         SignedCache::forget();
+    }
+
+    public function onLogout(Logout $event): void
+    {
+        if ($event->guard === 'web' && ! app()->runningInConsole()) {
+            SignedCache::forget();
+        }
     }
 }
