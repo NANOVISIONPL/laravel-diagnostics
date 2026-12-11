@@ -4,7 +4,6 @@ namespace Nanovision\LaravelDiagnostics\Http\Controllers;
 
 use Doctrine\SqlFormatter\SqlFormatter;
 use Exception;
-use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -12,7 +11,6 @@ use Illuminate\Support\Facades\Log;
 use Nanovision\SignedCache\SignedCache;
 use SensioLabs\AnsiConverter\AnsiToHtmlConverter;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 final class InfoController
 {
@@ -32,34 +30,21 @@ final class InfoController
 
     public function __invoke(Request $request): Response
     {
-        try {
-            return $this->respond($request);
-        } catch (NotFoundHttpException $exception) {
-            $handler = app(ExceptionHandler::class);
-            $handler->report($exception);
-            $response = $handler->render($request, $exception);
-
-            if (method_exists($response, 'withException')) {
-                $response->withException($exception);
-            }
-
-            return $response->getStatusCode() === 404
-                && str_starts_with((string) $response->headers->get('Content-Type'), 'text/html')
-                ? $this->withCspHeaders($response)
-                : $response;
-        }
-    }
-
-    private function respond(Request $request): Response
-    {
         if (! $request->isMethod('POST')) {
             Log::setDefaultDriver('null');
         }
 
-        abort_unless(app()->isLocal() && SignedCache::check(config('laravel-diagnostics.cookie_name'), 48 * 3600), 404);
+        if (! app()->isLocal() || ! SignedCache::check(config('laravel-diagnostics.cookie_name'), 48 * 3600)) {
+            return $this->notFound();
+        }
 
         if ($request->isMethod('POST')) {
-            $request->session()->flash('laravel-diagnostics.report', $this->runAction($request->input('action')));
+            $report = $this->runAction($request->input('action'));
+            if ($report === null) {
+                return $this->notFound();
+            }
+
+            $request->session()->flash('laravel-diagnostics.report', $report);
 
             return redirect()->route('laravel-diagnostics.info', status: 303);
         }
@@ -85,7 +70,12 @@ final class InfoController
         return $response;
     }
 
-    private function runAction(mixed $action): array
+    private function notFound(): Response
+    {
+        return response('Not Found', 404, ['Content-Type' => 'text/plain; charset=UTF-8']);
+    }
+
+    private function runAction(mixed $action): ?array
     {
         return match ($action) {
             'migrate:status' => $this->artisanCommand('migrate:status'),
@@ -97,7 +87,7 @@ final class InfoController
                     ->join("\n"),
                 'messages' => [],
             ],
-            default => abort(404),
+            default => null,
         };
     }
 
