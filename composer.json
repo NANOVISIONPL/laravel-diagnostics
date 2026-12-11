@@ -1,0 +1,28 @@
+{
+    "name": "nanovisionpl/laravel-diagnostics",
+    "description": "Lokalne narzędzia diagnostyczne dla Laravel.",
+    "license": "MIT",
+    "type": "library",
+    "require": {
+        "php": "^8.3",
+        "devdot/log-artisan": "^2.5",
+        "doctrine/sql-formatter": "^1.1",
+        "laravel/framework": "^13.0",
+        "nanovisionpl/signed-cache": "^1.0 || dev-main",
+        "pion/laravel-chunk-upload": "^1.6.3",
+        "sabre/dav": "^4.7",
+        "sensiolabs/ansi-to-html": "^1.2"
+    },
+    "autoload": {
+        "psr-4": {
+            "Nanovision\\LaravelDiagnostics\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Nanovision\\LaravelDiagnostics\\DiagnosticsServiceProvider"
+            ]
+        }
+    }
+}
